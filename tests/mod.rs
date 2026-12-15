@@ -312,6 +312,15 @@ fn unwrap_none_ctoption() {
 
 macro_rules! generate_greater_than_test {
     ($ty: ty) => {
+        let max: $ty = !0;
+        let high = max ^ (max >> 1);
+        let values = [0, 1, high - 1, high, high + 1, max - 1, max];
+        for &x in &values {
+            for &y in &values {
+                assert_eq!(x.ct_gt(&y).unwrap_u8(), (x > y) as u8);
+            }
+        }
+
         for _ in 0..100 {
             let x = OsRng.next_u64() as $ty;
             let y = OsRng.next_u64() as $ty;

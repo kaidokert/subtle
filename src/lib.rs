@@ -886,6 +886,16 @@ macro_rules! generate_unsigned_integer_greater {
             /// flip the top bit, e.g. `let x: u8 = x ^ 0x80`, etc.
             #[inline]
             fn ct_gt(&self, other: &$t_u) -> Choice {
+                // Multiword subtraction can branch on the operands, e.g. u128 on RV32.
+                if core::mem::size_of::<$t_u>() <= core::mem::size_of::<usize>() {
+                    // self > other iff other - self borrows. When the high bits
+                    // differ, only 0 - 1 borrows. When they agree, the high bit
+                    // of the difference is the borrow from the lower bits.
+                    let diff = other.wrapping_sub(*self);
+                    let borrow = (!other & self) | (!(other ^ self) & diff);
+                    return Choice::from((borrow >> ($bit_width - 1)) as u8);
+                }
+
                 let gtb = self & !other; // All the bits in self that are greater than their corresponding bits in other.
                 let mut ltb = !self & other; // All the bits in self that are less than their corresponding bits in other.
                 let mut pow = 1;
